@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>DreamPage</title>
+        <link rel="stylesheet" href="geral.css">
+        <link rel="icon" type="image/jpg" href="https://i.pinimg.com/736x/11/81/1e/11811e7369c0da859feb7a3ed87b6f55.jpg">
+    </head>
+    <body>
+        <header>
+            <h1>💫 DreamPage 💫</h1>
+            <p>O portal para as maravilhas desse mundo, um baú com todos os meus tesouros escondidos.</p>
+        </header>
+
+        <div class="container">
+            
+            <!-- Tela de Autenticação -->
+            <div id="login-screen">
+                <h3>Acesso ao Dream-Page</h3>
+                <p class="login-tip">Entre com sua conta privada.</p>
+
+                <input
+                    type="email"
+                    id="email-input"
+                    placeholder="Seu e-mail"
+                    autocomplete="username"
+                >
+
+                <input
+                    type="password"
+                    id="password-input"
+                    placeholder="Sua senha"
+                    autocomplete="current-password"
+                >
+
+                <button onclick="checkPassword()">Entrar</button>
+
+                <p id="error-msg"></p>
+            </div>
+
+            <!-- Conteúdo Principal (Oculto até autenticar) -->
+            <div id="main-content">
+
+                <button id="logout-btn" onclick="logout()">
+                    Sair da conta
+                </button>
+
+                <!-- Barra de Pesquisa com acionamento em tempo real -->
+                <div class="search-container">
+                    <input type="text" id="search-input" placeholder="Pesquisar pelo nome..." oninput="filterItems()">
+                </div>
+
+                <!-- Visão dos Resultados de Busca -->
+                <div id="search-results-view" class="page" style="display: none;">
+                    <button class="cancel-btn" onclick="closeSearch()">
+                        ⬅ Voltar
+                    </button>
+                    <h2>🔍 Resultados da Busca</h2>
+                    <div class="items-grid" id="grid-search-results"></div>
+                </div>
+
+                <!-- Menu de Navegação Superior -->
+                <nav id="main-nav">
+                    <button class="nav-btn active" onclick="switchPage('filmes', this)">Filmes</button>
+                    <button class="nav-btn" onclick="switchPage('series', this)">Séries</button>
+                    <button class="nav-btn" onclick="switchPage('livros', this)">Livros</button>
+                    <button class="nav-btn" onclick="switchPage('jogos', this)">Jogos</button>
+                </nav>
+
+                <button id="back-btn" style="display: none; margin-bottom: 20px;" class="cancel-btn">⬅ Voltar</button>
+
+                <!-- Páginas das Seções Principais e suas Subcategorias -->
+                <div id="filmes" class="page active">
+                    <h2>🎬 Filmes - Escolha uma Categoria</h2>
+                    <div class="menu-categorias">
+                        <button onclick="openSubPage('filmes','animados')">Animados</button>
+                        <button onclick="openSubPage('filmes','real')">Real-Life</button>
+                        <button onclick="openSubPage('filmes','doramas')">Doramas</button>
+                        <button onclick="openSubPage('filmes','animes')">Animes</button>
+                    </div>
+                </div>
+
+                <div id="series" class="page">
+                    <h2>📺 Séries - Escolha uma Categoria</h2>
+                    <div class="menu-categorias">
+                        <button onclick="openSubPage('series', 'desenhos')">Desenhos</button>
+                        <button onclick="openSubPage('series', 'animes')">Animes</button>
+                        <button onclick="openSubPage('series', 'novelas')">Novelas</button>
+                        <button onclick="openSubPage('series', 'real')">Real-Life</button>
+                        <button onclick="openSubPage('series', 'doramas')">Doramas</button>
+                    </div>
+                </div>
+
+                <div id="livros" class="page">
+                    <h2>📖 Livros - Escolha uma Categoria</h2>
+                    <div class="menu-categorias">
+                        <button onclick="openSubPage('livros', 'fisico')">Físicos</button>
+                        <button onclick="openSubPage('livros', 'webtoon')">Webtoons</button>
+                        <button onclick="openSubPage('livros', 'manga')">Mangás</button>
+                        <button onclick="openSubPage('livros', 'bgl')">BGL</button>
+                    </div>
+                </div>
+
+                <div id="jogos" class="page">
+                    <h2>🎮 Jogos - Escolha uma Categoria</h2>
+                    <div class="menu-categorias">
+                        <button onclick="openSubPage('jogos', 'geral')">Geralzão</button>
+                    </div>
+                </div>
+
+                <!-- Estrutura de Exibição dos Itens com Filtro de Status -->
+                <div id="subpage-view" class="page">
+                    <h2 id="subpage-title">Categoria</h2>
+                    
+                    <div class="status-selector-nav">
+                        <button id="btn-status-visto" class="status-nav-btn" onclick="filterStatusView('visto')">Finalizado</button>
+                        <button id="btn-status-emprocesso" class="status-nav-btn" onclick="filterStatusView('emprocesso')">Em Processo</button>
+                        <button id="btn-status-naovisto" class="status-nav-btn" onclick="filterStatusView('naovisto')">Um dia!</button>
+                    </div>
+
+                    <div id="status-content-visto" class="status-container-view">
+                        <div class="items-grid" id="grid-visto"></div>
+                    </div>
+                    <div id="status-content-emprocesso" class="status-container-view">
+                        <div class="items-grid" id="grid-emprocesso"></div>
+                    </div>
+                    <div id="status-content-naovisto" class="status-container-view">
+                        <div class="items-grid" id="grid-naovisto"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botão Flutuante para Cadastrar Itens -->
+        <button id="add-floating-btn" onclick="openModal()">+</button>
+
+        <!-- Modal Split de Cadastro/Edição -->
+        <div id="item-modal" class="modal">
+            <div class="modal-content modal-split">
+                <div class="modal-body-container">
+                    <!-- Coluna 1: Campos do Item -->
+                    <div class="modal-section">
+                        <h3 id="modal-title">Adicionar Novo Tesouro</h3>
+                        <input type="text" id="form-name" placeholder="Nome / Título" required>
+                        <input type="text" id="form-image" placeholder="URL da Imagem de Capa">
+                        <input type="text" id="form-link" placeholder="Link (Onde assistir/ler/jogar)">
+
+                        <label for="form-page">Seção Principal:</label>
+                        <select id="form-page" onchange="updateFormCategories()">
+                            <option value="filmes">Filmes</option>
+                            <option value="series">Séries</option>
+                            <option value="livros">Livros</option>
+                            <option value="jogos">Jogos</option>
+                        </select>
+
+                        <label for="form-category">Categoria:</label>
+                        <select id="form-category"></select>
+
+                        <label for="form-status">Status:</label>
+                        <select id="form-status">
+                            <option value="visto">Finalizado</option>
+                            <option value="emprocesso">Em processo</option>
+                            <option value="naovisto">Um dia!</option>
+                        </select>
+                    </div>
+
+                    <!-- Coluna 2: Anotações e Opiniões -->
+                    <div class="modal-section modal-section-comments">
+                        <h3>💭 Comentários & Notas</h3>
+                        <label for="form-comment">Sua opinião / observações:</label>
+                        <textarea id="form-comment" placeholder="Escreva o que achou, notas, momentos marcantes..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button onclick="closeModal()" class="cancel-btn">Cancelar</button>
+                    <button onclick="addItem()" class="save-btn">Salvar Tudo</button>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+        <script src="script.js"></script>
+    </body>
+</html>
