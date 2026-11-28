@@ -36,9 +36,12 @@ firebase.initializeApp(firebaseConfig);
 const database = firebase.database();
 const auth = firebase.auth();
 
-let firebaseListenerStarted = false;
+let currentUser = null;
+let activeTreasuresRef = null;
 
-// --- AUTENTICAÇÃO PRIVADA ---
+// --- AUTENTICAÇÃO E AUTORIZAÇÃO PRIVADA ---
+// As contas são criadas manualmente em Firebase Authentication.
+// Cada UID também precisa estar liberado em authorizedUsers/<UID>.
 
 async function checkPassword() {
     const email = document.getElementById("email-input").value.trim();
@@ -62,44 +65,76 @@ document.getElementById("password-input")
         if (e.key === "Enter") checkPassword();
     });
 
-// Verifica se existe uma sessão autenticada
-auth.onAuthStateChanged(user => {
+// A autenticação sozinha não libera o acesso: o UID precisa ser autorizado.
+auth.onAuthStateChanged(async user => {
     const loginScreen = document.getElementById("login-screen");
     const mainContent = document.getElementById("main-content");
     const floatingBtn = document.getElementById("add-floating-btn");
+    const errorMsg = document.getElementById("error-msg");
 
-    if (user && user.uid === "p9wo6kBrAjO8IFDZT04ODwwl6HF2") {
-        loginScreen.style.display = "none";
-        mainContent.style.display = "block";
-        floatingBtn.style.display = "flex";
+    stopListeningToTreasures();
+    currentUser = null;
+    allTreasures = [];
+    renderGrids();
 
-        listenToFirebase();
-    } else {
+    if (!user) {
         loginScreen.style.display = "block";
         mainContent.style.display = "none";
         floatingBtn.style.display = "none";
+        return;
+    }
 
-        if (user) {
-            auth.signOut();
+    try {
+        const authorization = await database.ref(`authorizedUsers/${user.uid}`).once("value");
+
+        if (authorization.val() !== true) {
+            errorMsg.textContent = "Esta conta ainda não foi autorizada pela administradora.";
+            errorMsg.style.display = "block";
+            await auth.signOut();
+            return;
         }
+
+        currentUser = user;
+        loginScreen.style.display = "none";
+        mainContent.style.display = "block";
+        floatingBtn.style.display = "flex";
+        errorMsg.style.display = "none";
+        listenToFirebase();
+    } catch (error) {
+        console.error("Erro ao verificar autorização:", error);
+        errorMsg.textContent = "Não foi possível verificar a autorização. Tente novamente.";
+        errorMsg.style.display = "block";
+        await auth.signOut();
     }
 });
 
-// Encerrar sessão
+// Encerrar sessão e interromper a escuta dos dados da conta atual.
 function logout() {
-    auth.signOut()
-        .catch(error => {
-            console.error("Erro ao sair:", error);
-        });
+    stopListeningToTreasures();
+    auth.signOut().catch(error => console.error("Erro ao sair:", error));
 }
 
 
-// --- 2. Sincronização em Tempo Real (Firebase) ---
+// --- 2. Sincronização individual em tempo real (Firebase) ---
+function userTreasuresRef() {
+    if (!currentUser) {
+        throw new Error("Nenhum usuário autenticado.");
+    }
+    return database.ref(`users/${currentUser.uid}/treasures`);
+}
+
+function stopListeningToTreasures() {
+    if (activeTreasuresRef) {
+        activeTreasuresRef.off("value");
+        activeTreasuresRef = null;
+    }
+}
+
 function listenToFirebase() {
-    // Sincroniza qualquer alteração no nó 'treasures' do Firebase com a lista local
-    if (firebaseListenerStarted) return;
-    firebaseListenerStarted = true;
-    database.ref("treasures").on("value", (snapshot) => {
+    stopListeningToTreasures();
+    activeTreasuresRef = userTreasuresRef();
+
+    activeTreasuresRef.on("value", snapshot => {
         allTreasures = [];
         const data = snapshot.val();
         if (data) {
@@ -108,6 +143,9 @@ function listenToFirebase() {
             });
         }
         renderGrids();
+    }, error => {
+        console.error("Erro ao carregar os tesouros:", error);
+        alert("Não foi possível carregar seus dados: " + error.message);
     });
 }
 
@@ -292,7 +330,7 @@ function addItem() {
 
     if (editingItemId) {
         // Atualiza item existente
-        database.ref(`treasures/${editingItemId}`).update(itemData)
+        userTreasuresRef().child(editingItemId).update(itemData)
             .then(() => {
                 closeModal();
                 openSubPage(page, category);
@@ -301,7 +339,7 @@ function addItem() {
             .catch(err => alert("Erro ao atualizar dados: " + err.message));
     } else {
         // Cria um novo item
-        database.ref("treasures").push(itemData)
+        userTreasuresRef().push(itemData)
             .then(() => {
                 closeModal();
                 openSubPage(page, category);
@@ -314,7 +352,7 @@ function addItem() {
 function deleteItem(itemId, event) {
     event.stopPropagation();
     if (confirm("Tem certeza que deseja remover este tesouro do seu baú remoto?")) {
-        database.ref(`treasures/${itemId}`).remove()
+        userTreasuresRef().child(itemId).remove()
             .catch(err => alert("Erro ao deletar: " + err.message));
     }
 }
