@@ -88,9 +88,10 @@ async function checkPassword() {
     try {
         await auth.signInWithEmailAndPassword(email, password);
     } catch (error) {
-        errorMsg.textContent = "E-mail ou senha incorretos.";
-        errorMsg.style.display = "block";
         console.error("Erro de autenticação:", error);
+
+        errorMsg.textContent = `Erro ao entrar: ${error.code}`;
+        errorMsg.style.display = "block";
     }
 }
 
