@@ -20,7 +20,7 @@ let editingItemId = null;
 
 // Configuração do Firebase
 const firebaseConfig = {
-    apiKey: "AIzaSyDll77grW7wwWs_ZGhpPKdJcFHjZH1LU4",
+    apiKey: "AIzaSyDll77grW7wwWs_ZGhpPKdJcFHjZH1LUe4",
     authDomain: "dream-page-c0436.firebaseapp.com",
     projectId: "dream-page-c0436",
     storageBucket: "dream-page-c0436.firebasestorage.app",
